@@ -65,6 +65,18 @@ ktlint {
     version.set("1.8.0")
 }
 
+// Ktlint 1.8.0 embeds Kotlin compiler 2.2.21. Spring's dependency-management
+// plugin otherwise upgrades that isolated tool classpath to the application's
+// Kotlin version (2.4.20), which makes ktlint fail during compiler startup.
+configurations.named("ktlint") {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin") {
+            useVersion("2.2.21")
+            because("ktlint 1.8.0 requires a consistent Kotlin compiler classpath")
+        }
+    }
+}
+
 tasks.named("check") {
     dependsOn("ktlintCheck")
 }
