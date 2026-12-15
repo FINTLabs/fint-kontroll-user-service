@@ -122,5 +122,5 @@ class UserController(
             else -> left.intersect(right.toSet()).toList()
         }
 
-    private fun email(jwt: Jwt): String = jwt.getClaimAsString("email") ?: jwt.subject
+    private fun email(jwt: Jwt): String = jwt.getClaimAsString("email") ?: jwt.subject ?: "unknown"
 }
