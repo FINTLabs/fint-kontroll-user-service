@@ -2,7 +2,7 @@ plugins {
     kotlin("jvm") version "2.4.20"
     kotlin("plugin.spring") version "2.4.10"
     kotlin("plugin.jpa") version "2.4.20"
-    id("org.springframework.boot") version "3.5.16"
+    id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
 }
@@ -23,7 +23,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-    implementation("org.springframework.retry:spring-retry")
+    implementation("org.springframework.retry:spring-retry:2.0.13")
     implementation("org.flywaydb:flyway-core")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("io.micrometer:micrometer-registry-prometheus")
@@ -34,7 +34,7 @@ dependencies {
 //    implementation("net.logstash.logback:logstash-logback-encoder:7.4")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1")
     // implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1")
-    implementation("no.novari:kafka:6.1.0")
+    implementation("no.novari:kafka-starter:1.0.0")
     implementation("no.novari:flyt-cache:2.0.1")
     implementation("no.fintlabs:fint-kontroll-auth:1.3.8")
     implementation("no.fintlabs:fint-resource-server-security:1.1.0")
