@@ -14,13 +14,10 @@ novari:
     defaultCacheHeapSize: 1000000
 
   kafka:
-    default-replicas: 1
-    bootstrap-servers: localhost:9092
-    consumer:
-      group-id: ${fint.application-id}
     topic:
       org-id: fintlabs-no
       domain-context: kontroll
+      default-replicas: 1
     application-id: fint-kontroll-user-service
 
 
@@ -34,6 +31,7 @@ spring:
     hikari:
       schema: usersnew
   kafka:
+    bootstrap-servers: localhost:9092
     consumer:
       group-id: fint-kontroll-user-service
   jpa:

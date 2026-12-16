@@ -1,59 +1,40 @@
 package no.novari.fintkontrolluserservice.user
 
-import no.novari.kafka.producing.ParameterizedProducerRecord
-import no.novari.kafka.producing.ParameterizedTemplate
-import no.novari.kafka.producing.ParameterizedTemplateFactory
-import no.novari.kafka.topic.EntityTopicService
-import no.novari.kafka.topic.configuration.EntityCleanupFrequency
-import no.novari.kafka.topic.configuration.EntityTopicConfiguration
-import no.novari.kafka.topic.name.EntityTopicNameParameters
-import no.novari.kafka.topic.name.TopicNamePrefixParameters
+import no.novari.kafka.starter.producer.send
+import no.novari.kafka.starter.topic.EntityCleanupFrequency
+import no.novari.kafka.starter.topic.EntityTopicConfig
+import no.novari.kafka.starter.topic.KafkaTopics
 import org.slf4j.LoggerFactory
+import org.springframework.kafka.core.KafkaAdmin
+import org.springframework.kafka.core.KafkaTemplate
 import org.springframework.stereotype.Service
 import java.time.Duration
 
 @Service
 class UserPublisher(
-    templateFactory: ParameterizedTemplateFactory,
-    entityTopicService: EntityTopicService,
+    private val kafkaTemplate: KafkaTemplate<String, User>,
+    kafkaAdmin: KafkaAdmin,
+    kafkaTopics: KafkaTopics,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
-    private val template: ParameterizedTemplate<User> = templateFactory.createTemplate(User::class.java)
-    private val topic =
-        EntityTopicNameParameters
-            .builder()
-            .topicNamePrefixParameters(
-                TopicNamePrefixParameters
-                    .stepBuilder()
-                    .orgIdApplicationDefault()
-                    .domainContextApplicationDefault()
-                    .build(),
-            ).resourceName("kontrolluser")
-            .build()
+    private val topic = kafkaTopics.entity("kontrolluser")
 
     init {
-        entityTopicService.createOrModifyTopic(
-            topic,
-            EntityTopicConfiguration
-                .stepBuilder()
-                .partitions(1)
-                .lastValueRetainedForever()
-                .nullValueRetentionTime(Duration.ofDays(7))
-                .cleanupFrequency(EntityCleanupFrequency.NORMAL)
-                .build(),
+        kafkaAdmin.createOrModifyTopics(
+            kafkaTopics.newTopic(
+                topic,
+                EntityTopicConfig(
+                    nullValueRetention = Duration.ofDays(7),
+                    cleanupFrequency = EntityCleanupFrequency.NORMAL,
+                    partitions = 1,
+                ),
+            ),
         )
     }
 
     fun publish(user: User) {
         logger.debug("Publishing kontrolluser resourceId={}, status={}", user.resourceId, user.status)
-        template.send(
-            ParameterizedProducerRecord
-                .builder<User>()
-                .topicNameParameters(topic)
-                .key(user.resourceId)
-                .value(user)
-                .build(),
-        )
+        kafkaTemplate.send(topic, user.resourceId, user)
     }
 
     fun publishAll(
@@ -66,12 +47,6 @@ class UserPublisher(
     }
 
     fun publishTombstone(resourceId: String) {
-        template.send(
-            ParameterizedProducerRecord
-                .builder<User>()
-                .topicNameParameters(topic)
-                .key(resourceId)
-                .build(),
-        )
+        kafkaTemplate.send(topic, resourceId, null)
     }
 }
