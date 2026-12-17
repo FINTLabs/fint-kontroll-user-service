@@ -1,6 +1,7 @@
 package no.novari.fintkontrolluserservice.user
 
 import no.fintlabs.opa.AuthorizationClient
+import no.novari.fintkontrolluserservice.orgunit.OrgUnitType
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -106,7 +107,7 @@ class UserService(
     fun authorizedRequestedOrgUnits(requested: Collection<String>): List<String> {
         val authorized = authorizedOrgUnitIds()
         return if (authorized.contains(
-                OrgUnitType.ALL.name,
+                OrgUnitType.ALLORGUNITS.name,
             )
         ) {
             requested.toList()
@@ -131,7 +132,7 @@ class UserService(
             .findAll()
             .asSequence()
             .filter { it.status == UserStatus.ACTIVE }
-            .filter { orgUnits.contains(OrgUnitType.ALL.name) || it.mainOrganisationUnitId in orgUnits }
+            .filter { orgUnits.contains(OrgUnitType.ALLORGUNITS.name) || it.mainOrganisationUnitId in orgUnits }
             .filter { userTypes.contains("ALLTYPES") || it.userType in userTypes }
             .filter { user ->
                 normalizedSearch.all { term ->
@@ -149,8 +150,4 @@ class UserService(
             candidate.entraStatus == UserStatus.ACTIVE && candidate.fintStatus == UserStatus.ACTIVE -> UserStatus.ACTIVE
             else -> UserStatus.DISABLED
         }
-}
-
-enum class OrgUnitType {
-    ALL,
 }

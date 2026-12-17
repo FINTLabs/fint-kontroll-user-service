@@ -2,6 +2,7 @@ package no.novari.fintkontrolluserservice.user
 
 import no.fintlabs.opa.AuthorizationClient
 import no.fintlabs.util.OnlyDevelopers
+import no.novari.fintkontrolluserservice.orgunit.OrgUnitType
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -57,7 +58,7 @@ class UserController(
     ): ResponseEntity<DetailedUser> {
         val user = userService.findById(id) ?: return ResponseEntity.notFound().build()
         val authorized = userService.authorizedOrgUnitIds()
-        return if (authorized.contains(OrgUnitType.ALL.name) || user.mainOrganisationUnitId in authorized) {
+        return if (authorized.contains(OrgUnitType.ALLORGUNITS.name) || user.mainOrganisationUnitId in authorized) {
             ResponseEntity.ok(user.toDetailedUser())
         } else {
             ResponseEntity.status(HttpStatus.FORBIDDEN).build()
@@ -118,7 +119,7 @@ class UserController(
     ): List<String> =
         when {
             right.isEmpty() -> left
-            left.contains(OrgUnitType.ALL.name) -> right
+            left.contains(OrgUnitType.ALLORGUNITS.name) -> right
             else -> left.intersect(right.toSet()).toList()
         }
 
