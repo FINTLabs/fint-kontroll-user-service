@@ -2,22 +2,32 @@ package no.novari.fintkontrolluserservice.kafka
 
 import no.novari.cache.FintCache
 import no.novari.fintkontrolluserservice.FintLinkUtils
-import no.novari.kafka.consuming.ErrorHandlerConfiguration
-import no.novari.kafka.consuming.ErrorHandlerFactory
-import no.novari.kafka.consuming.ListenerConfiguration
-import no.novari.kafka.consuming.ParameterizedListenerContainerFactoryService
-import no.novari.kafka.topic.name.EntityTopicNameParameters
-import no.novari.kafka.topic.name.TopicNamePrefixParameters
+import no.novari.kafka.starter.topic.KafkaTopics
 import org.apache.kafka.clients.consumer.ConsumerRecord
+import org.apache.kafka.common.TopicPartition
+import org.apache.kafka.common.serialization.StringDeserializer
 import org.slf4j.LoggerFactory
+import org.springframework.boot.kafka.autoconfigure.KafkaConfigBuilder
+import org.springframework.boot.kafka.autoconfigure.KafkaConnectionDetails
+import org.springframework.boot.kafka.autoconfigure.KafkaProperties
+import org.springframework.kafka.core.DefaultKafkaConsumerFactory
 import org.springframework.kafka.listener.ConcurrentMessageListenerContainer
+import org.springframework.kafka.listener.ConsumerSeekAware
+import org.springframework.kafka.listener.ContainerProperties
+import org.springframework.kafka.listener.DefaultErrorHandler
+import org.springframework.kafka.listener.MessageListener
+import org.springframework.kafka.support.serializer.JacksonJsonDeserializer
 import org.springframework.stereotype.Component
+import org.springframework.util.backoff.FixedBackOff
+import tools.jackson.databind.json.JsonMapper
 import kotlin.reflect.KClass
 
 @Component
 class KafkaContainerFactory(
-    private val parameterizedListenerContainerFactoryService: ParameterizedListenerContainerFactoryService,
-    private val errorHandlerFactory: ErrorHandlerFactory,
+    private val kafkaProperties: KafkaProperties,
+    private val kafkaConnectionDetails: KafkaConnectionDetails,
+    private val jsonMapper: JsonMapper,
+    private val kafkaTopics: KafkaTopics,
 ) {
     private val logger = LoggerFactory.getLogger(KafkaContainerFactory::class.java)
 
@@ -27,41 +37,26 @@ class KafkaContainerFactory(
         cache: FintCache<String, T>,
         handler: (String, T?) -> Unit = { _, _ -> },
     ): ConcurrentMessageListenerContainer<String, T> {
-        val nameParameters =
-            EntityTopicNameParameters
-                .builder()
-                .resourceName(topicName)
-                .topicNamePrefixParameters(
-                    TopicNamePrefixParameters
-                        .stepBuilder()
-                        .orgIdApplicationDefault()
-                        .domainContextApplicationDefault()
-                        .build(),
-                ).build()
-
-        val listenerConfiguration =
-            ListenerConfiguration
-                .stepBuilder()
-                .groupIdApplicationDefault()
-                .maxPollRecordsKafkaDefault()
-                .maxPollIntervalKafkaDefault()
-                // leser fra starten av topic
-                .seekToBeginningOnAssignment()
-                .build()
-
-        val errorHandler =
-            errorHandlerFactory.createErrorHandler<T>(
-                ErrorHandlerConfiguration
-                    .stepBuilder<T>()
-                    .noRetries()
-                    .skipFailedRecords()
+        val consumerFactory =
+            DefaultKafkaConsumerFactory(
+                KafkaConfigBuilder
+                    .of(kafkaProperties)
+                    .consumer()
+                    .withConnectionDetails(kafkaConnectionDetails)
                     .build(),
+                StringDeserializer(),
+                JacksonJsonDeserializer(consumingClass.java, jsonMapper, false),
+            )
+        val container =
+            ConcurrentMessageListenerContainer(
+                consumerFactory,
+                ContainerProperties(kafkaTopics.entity(topicName).name),
             )
 
-        val listenerContainerFactory =
-            parameterizedListenerContainerFactoryService.createRecordListenerContainerFactory(
-                consumingClass.java,
-                { record: ConsumerRecord<String, T> ->
+        container.commonErrorHandler = DefaultErrorHandler(FixedBackOff(0L, 0L))
+        container.setupMessageListener(
+            object : MessageListener<String, T>, ConsumerSeekAware {
+                override fun onMessage(record: ConsumerRecord<String, T>) {
                     val key = FintLinkUtils.getSystemIdFromMessageKey(record.key())
                     val value = record.value()
 
@@ -74,11 +69,18 @@ class KafkaContainerFactory(
                     }
 
                     handler(key, value)
-                },
-                listenerConfiguration,
-                errorHandler,
-            )
+                }
 
-        return listenerContainerFactory.createContainer(nameParameters)
+                override fun onPartitionsAssigned(
+                    assignments: Map<TopicPartition, Long>,
+                    callback: ConsumerSeekAware.ConsumerSeekCallback,
+                ) {
+                    logger.debug("Seeking offset to beginning on assignments: {}", assignments)
+                    callback.seekToBeginning(assignments.keys)
+                }
+            },
+        )
+
+        return container
     }
 }

@@ -23,8 +23,8 @@ novari:
     topic:
       org-id: fintlabs-no                 # TODO: MÅ BORT NÅR DEN REGISTRERES I KUSTOMIZE OVERLAY
       domain-context: kontroll
+      default-replicas: 1
     application-id: ${fint.application-id}
-    default-replicas: 1
 
 spring:
   application:
