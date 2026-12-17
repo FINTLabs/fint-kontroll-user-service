@@ -3,6 +3,7 @@ package no.novari.fintkontrolluserservice.user
 import io.mockk.every
 import io.mockk.mockk
 import no.novari.cache.FintCache
+import no.novari.fint.model.felles.kompleksedatatyper.Periode
 import no.novari.fint.model.resource.Link
 import no.novari.fint.model.resource.administrasjon.organisasjon.OrganisasjonselementResource
 import no.novari.fint.model.resource.administrasjon.personal.ArbeidsforholdResource
@@ -110,11 +111,10 @@ class EmployeeUserFactoryTest {
     private fun period(
         start: String,
         end: String? = null,
-    ) =
-        no.novari.fint.model.felles.kompleksedatatyper.Periode().apply {
-            this.start = Date.from(Instant.parse(start))
-            this.slutt = end?.let { Date.from(Instant.parse(it)) }
-        }
+    ) = Periode().apply {
+        this.start = Date.from(Instant.parse(start))
+        this.slutt = end?.let { Date.from(Instant.parse(it)) }
+    }
 
     private fun activeEntraUser() =
         EntraAttributes(
