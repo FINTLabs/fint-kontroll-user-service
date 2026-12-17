@@ -9,8 +9,8 @@ fint:
       authorized-org-id: vigo.no
     user:
       publishing:
-        initial-delay: PT1M
-        fixed-delay: PT5M
+        initial-delay: PT5M
+        fixed-delay: PT10M
       days-before-start-employee: 10
       days-before-start-student: 5
 

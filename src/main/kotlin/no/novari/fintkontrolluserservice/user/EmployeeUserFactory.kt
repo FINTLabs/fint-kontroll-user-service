@@ -83,8 +83,8 @@ class EmployeeUserFactory(
                     ArbeidsforholdResource()
                 }
 
-        val workPlaces = employments.mapNotNull(::findArbeidssted).toSet()
-        val mainWorkPlace = findArbeidssted(mainEmployment)
+        val workPlaces = employments.mapNotNull { findArbeidssted(it, now) }.toSet()
+        val mainWorkPlace = findArbeidssted(mainEmployment, now)
         val managerRef = mainWorkPlace?.leder?.firstOrNull()?.href
         val period = employee.ansettelsesperiode
         val fintStatus =
@@ -118,12 +118,22 @@ class EmployeeUserFactory(
         )
     }
 
-    private fun findArbeidssted(employment: ArbeidsforholdResource): OrganisasjonselementResource? =
+    private fun findArbeidssted(
+        employment: ArbeidsforholdResource,
+        now: Date,
+    ): OrganisasjonselementResource? =
         employment.arbeidssted
             ?.firstOrNull()
             ?.href
             ?.let(FintLinkUtils::getSystemIdFromMessageKey)
             ?.let { organisasjonselementResourceCache.getOptional(it).orElse(null) }
+            ?.takeIf {
+                gyldighetsPeriodeService.isValid(
+                    it.gyldighetsperiode,
+                    now,
+                    daysBeforeStart,
+                )
+            }
 
     private fun isSchoolEmployee(resourceId: String): Boolean =
         ansattSkoleressursResourceCache.allDistinct.any { schoolResource ->
