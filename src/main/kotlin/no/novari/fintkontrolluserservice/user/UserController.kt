@@ -101,16 +101,34 @@ class UserController(
     fun republish(
         @AuthenticationPrincipal jwt: Jwt?,
     ): ResponseEntity<Map<String, Any>> {
-        val trigger = "admin (${jwt?.subject ?: "unknown"}) request"
-        val count = userPublisher.publishAll(trigger, userService.allUsers())
-        return ResponseEntity.ok(mapOf("message" to "Republished $count users", "published" to count))
+        val users = userService.allUsers()
+        if (users.isEmpty()) {
+            return ResponseEntity.ok(mapOf("message" to "No users found to publish"))
+        }
+
+        val trigger = "admin (${jwt?.let(::email) ?: "unknown"}) request"
+        val count = userPublisher.publishAll(trigger, users)
+        return ResponseEntity.ok(mapOf("message" to "Republished $count users"))
     }
 
     @PostMapping("/deactivate-old-users")
     @OnlyDevelopers
-    fun deactivateOldUsers(): ResponseEntity<Map<String, Any>> {
+    fun deactivateOldUsers(
+        @AuthenticationPrincipal jwt: Jwt?,
+    ): ResponseEntity<Map<String, Any>> {
         val disabled = userService.deactivateExpiredUsers()
-        return ResponseEntity.ok(mapOf("deactivated" to disabled.size))
+        if (disabled.isEmpty()) {
+            return ResponseEntity.noContent().build()
+        }
+
+        val userEmail = jwt?.let(::email) ?: "unknown"
+        return ResponseEntity.ok(
+            mapOf(
+                "message" to "Users deactivated and published",
+                "deactivated" to disabled.size,
+                "triggeredBy" to userEmail,
+            ),
+        )
     }
 
     private fun intersect(
