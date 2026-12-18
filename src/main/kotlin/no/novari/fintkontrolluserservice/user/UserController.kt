@@ -29,7 +29,7 @@ class UserController(
         @RequestParam(required = false) validOrgUnits: List<String>?,
         @RequestParam(defaultValue = "ALLTYPES") userType: List<String>,
         @RequestParam(defaultValue = "0") page: Int,
-        @RequestParam(defaultValue = "20") size: Int,
+        @RequestParam(defaultValue = "\${fint.kontroll.user-catalog.pagesize:50}") size: Int,
     ): ResponseEntity<Map<String, Any>> {
         val requested = orgUnits ?: userService.authorizedOrgUnitIds()
         val inScope = intersect(requested, validOrgUnits ?: emptyList())
